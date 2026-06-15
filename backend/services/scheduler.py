@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from ..database import SessionLocal
 from ..models import WechatAccount, Article, PromptTemplate, EmailRecipient, NotificationLog, SystemConfig
 from ..config import settings
-from .rss_crawler import fetch_rss_feed
+from .rss_crawler import fetch_rss_feed, build_rss_url
 from .llm_analyzer import LLMAnalyzer
 from .email_sender import send_negative_alert
 
@@ -27,6 +27,9 @@ async def process_account(account_id: int):
         account = db.query(WechatAccount).filter(WechatAccount.id == account_id).first()
         if not account or not account.enabled:
             return
+
+        rsshub_base = _get_config(db, "rsshub_base_url", settings.RSSHUB_BASE_URL)
+        account.rss_url = build_rss_url(rsshub_base, account.wechat_id)
 
         logger.info(f"开始抓取公众号: {account.name} ({account.rss_url})")
         raw_articles = await fetch_rss_feed(account.rss_url)

@@ -61,10 +61,10 @@
         <el-form-item label="公众号名称" prop="name">
           <el-input v-model="form.name" placeholder="例：人民日报" />
         </el-form-item>
-        <el-form-item label="微信号/ID" prop="wechat_id">
-          <el-input v-model="form.wechat_id" placeholder="例：rmrb 或 MzI1NDE3OTYx" :disabled="!!editId" />
+        <el-form-item label="搜狗微信号" prop="wechat_id">
+          <el-input v-model="form.wechat_id" placeholder="例：rmrb（推荐）或 MzI1NDE3OTYx" :disabled="!!editId" />
           <div style="font-size:12px;color:#999;margin-top:4px">
-            填写公众号 ID（biz）或微信号，系统自动生成 RSSHub 订阅地址
+            在搜狗微信搜索公众号后，从 URL 的 query= 参数获取；也可填 __biz= 值，但推荐搜狗微信号
           </div>
         </el-form-item>
         <el-form-item label="轮询间隔" prop="poll_interval">
@@ -99,7 +99,7 @@ const form = ref({ name: '', wechat_id: '', poll_interval: 30, enabled: true })
 
 const rules = {
   name: [{ required: true, message: '请输入公众号名称' }],
-  wechat_id: [{ required: true, message: '请输入微信号/ID' }],
+  wechat_id: [{ required: true, message: '请输入搜狗微信号' }],
   poll_interval: [{ required: true, type: 'number' }],
 }
 

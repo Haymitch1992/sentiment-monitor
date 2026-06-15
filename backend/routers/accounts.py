@@ -17,9 +17,23 @@ def _get_rsshub_base(db: Session) -> str:
     return row.value if row and row.value else settings.RSSHUB_BASE_URL
 
 
+def _sync_rss_url(account: WechatAccount, rsshub_base: str) -> bool:
+    """将旧版订阅地址迁移为当前 RSSHub 支持的格式"""
+    new_url = build_rss_url(rsshub_base, account.wechat_id)
+    if account.rss_url != new_url:
+        account.rss_url = new_url
+        return True
+    return False
+
+
 @router.get("/", response_model=List[WechatAccountOut])
 def list_accounts(db: Session = Depends(get_db)):
-    return db.query(WechatAccount).order_by(WechatAccount.created_at.desc()).all()
+    rsshub_base = _get_rsshub_base(db)
+    accounts = db.query(WechatAccount).order_by(WechatAccount.created_at.desc()).all()
+    changed = any(_sync_rss_url(account, rsshub_base) for account in accounts)
+    if changed:
+        db.commit()
+    return accounts
 
 
 @router.post("/", response_model=WechatAccountOut)

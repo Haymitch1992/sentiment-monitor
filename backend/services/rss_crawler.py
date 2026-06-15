@@ -9,9 +9,10 @@ logger = logging.getLogger(__name__)
 
 
 def build_rss_url(rsshub_base_url: str, wechat_id: str) -> str:
-    """根据微信公众号ID构建 RSSHub 订阅地址"""
+    """根据公众号标识构建 RSSHub 订阅地址（搜狗来源）"""
     base = rsshub_base_url.rstrip("/")
-    return f"{base}/wechat/mp/article/{wechat_id}"
+    wechat_id = wechat_id.strip()
+    return f"{base}/wechat/sogou/{wechat_id}"
 
 
 async def fetch_rss_feed(rss_url: str, timeout: int = 30) -> List[Dict]:

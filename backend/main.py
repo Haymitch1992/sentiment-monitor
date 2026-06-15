@@ -6,10 +6,12 @@ from fastapi.responses import FileResponse
 import logging
 import os
 
-from .database import engine, Base
+from .database import engine, Base, SessionLocal
 from .config import settings
 from .routers import accounts, articles, prompts, recipients, settings as settings_router, dashboard
 from .services.scheduler import start_scheduler, stop_scheduler
+from .models import WechatAccount, SystemConfig
+from .services.rss_crawler import build_rss_url
 
 logging.basicConfig(
     level=logging.INFO,
@@ -18,10 +20,34 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 
+def _get_rsshub_base(db) -> str:
+    row = db.query(SystemConfig).filter(SystemConfig.key == "rsshub_base_url").first()
+    return row.value if row and row.value else settings.RSSHUB_BASE_URL
+
+
+def migrate_legacy_rss_urls():
+    db = SessionLocal()
+    try:
+        rsshub_base = _get_rsshub_base(db)
+        accounts = db.query(WechatAccount).all()
+        updated = 0
+        for account in accounts:
+            new_url = build_rss_url(rsshub_base, account.wechat_id)
+            if account.rss_url != new_url:
+                account.rss_url = new_url
+                updated += 1
+        if updated:
+            db.commit()
+            logger.info(f"已迁移 {updated} 个公众号的 RSS 订阅地址")
+    finally:
+        db.close()
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
     logger.info("数据库表初始化完成")
+    migrate_legacy_rss_urls()
     start_scheduler()
     yield
     stop_scheduler()
